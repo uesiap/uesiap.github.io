@@ -253,3 +253,128 @@ document.addEventListener('DOMContentLoaded', () => {
         showError('Year and month parameters are required.');
     }
 });
+
+// ---------- Print pagination ----------
+// Before printing, estimate where page breaks fall. If a section would start
+// with only 1 or 2 rows on a page, move the whole section to the next page.
+const PRINT = {
+    pageHeightPx: 281 * 96 / 25.4,  // A4 height (297mm) minus 8mm top and bottom margins
+    sectionGapPx: 12,               // matches .section-block margin-bottom in print
+    emptySectionPx: 30,             // rough height of the "No submissions" line
+    maxOrphanRows: 2                // 1 or 2 rows alone on a page triggers a move
+};
+
+// Applied only while measuring, so the layout matches the print layout
+const PRINT_MEASURE_CSS = `
+    .page-wrap { max-width: 100%; margin: 0; padding: 0; }
+    #mainArea { width: 194mm; }
+    body { font-size: .8rem; line-height: 1.2; }
+    .print-only { display: block; text-align: center; margin-bottom: 6px; }
+    .print-only img { width: 40px; height: 40px; display: block; margin: 0 auto 4px; }
+    .print-only h2 { margin: 0; font-size: 15pt; }
+    .section-heading { font-size: 14pt; }
+    .section-sub { font-size: 10pt; }
+    .section-head { margin: 8px 0 12px; padding: 4px 0 4px 8px; }
+    table.hpc-table { min-width: 0; font-size: .8rem; }
+    table.hpc-table th, table.hpc-table td { padding: .5rem; }
+    table.hpc-table ul { padding-left: 1rem; margin: 0; }
+    table.hpc-table li { margin-bottom: 0; }
+`;
+
+function outerHeight(el) {
+    if (!el) return 0;
+    const cs = getComputedStyle(el);
+    return el.getBoundingClientRect().height
+        + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
+}
+
+// Lay out one section starting at the given page position.
+// Returns the new position and how many rows landed on the section's first page.
+function layoutSection(section, start) {
+    const s = { ...start };
+    const headEl = section.querySelector('.section-head');
+    const theadEl = section.querySelector('thead');
+    const rows = Array.from(section.querySelectorAll('tbody tr'));
+    const rowHeights = rows.map(r => r.getBoundingClientRect().height);
+    const headH = outerHeight(headEl);
+    const theadH = outerHeight(theadEl);
+
+    // Keep the heading with its header row and first row
+    const firstRowH = rowHeights[0] || 0;
+    if (s.y > 0 && s.y + headH + theadH + firstRowH > PRINT.pageHeightPx) {
+        s.page++;
+        s.y = 0;
+    }
+
+    const startPage = s.page;
+    s.y += headH + theadH;
+
+    if (rows.length === 0) {
+        s.y += PRINT.emptySectionPx;
+    }
+
+    let rowsOnStartPage = 0;
+    rowHeights.forEach(h => {
+        if (s.y + h > PRINT.pageHeightPx) {
+            // Row moves whole to the next page, and the table header repeats
+            s.page++;
+            s.y = theadH;
+        }
+        s.y += h;
+        if (s.page === startPage) rowsOnStartPage++;
+    });
+
+    s.y += PRINT.sectionGapPx;
+    return { state: s, rowsOnStartPage, total: rows.length };
+}
+
+// Walk through all sections in order and decide which ones start a new page
+function planPrint(sections, headerH) {
+    let state = { page: 1, y: headerH };
+    const forced = [];
+
+    sections.forEach(section => {
+        let result = layoutSection(section, state);
+        const orphaned = result.total > result.rowsOnStartPage
+            && result.rowsOnStartPage <= PRINT.maxOrphanRows;
+
+        if (orphaned && state.y > 0) {
+            // Too few rows on this page: start the section on the next page
+            const fresh = { page: state.page + 1, y: 0 };
+            result = layoutSection(section, fresh);
+            forced.push(section);
+        }
+
+        state = result.state;
+    });
+
+    return forced;
+}
+
+let printStyleEl = null;
+
+function beforePrint() {
+    // Temporarily apply print-like styles so the measurements match the printout
+    printStyleEl = document.createElement('style');
+    printStyleEl.textContent = PRINT_MEASURE_CSS;
+    document.head.appendChild(printStyleEl);
+
+    const sections = Array.from(document.querySelectorAll('#mainArea .section-block'));
+    sections.forEach(s => s.classList.remove('new-page'));
+
+    const printHeader = document.querySelector('.print-only');
+    const forced = planPrint(sections, outerHeight(printHeader));
+    forced.forEach(s => s.classList.add('new-page'));
+
+    // Remove the measuring styles so the real print uses requests.css
+    printStyleEl.remove();
+    printStyleEl = null;
+}
+
+function afterPrint() {
+    document.querySelectorAll('#mainArea .section-block.new-page')
+        .forEach(s => s.classList.remove('new-page'));
+}
+
+window.addEventListener('beforeprint', beforePrint);
+window.addEventListener('afterprint', afterPrint);
