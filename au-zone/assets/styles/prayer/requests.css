@@ -337,3 +337,39 @@ footer {
         display: block;
     }
 }
+
+/* ---------- Print overrides (applied last so they win) ---------- */
+@media print {
+    /* Larger section headings */
+    .section-heading {
+        font-size: 14pt;
+    }
+
+    .section-sub {
+        font-size: 10pt;
+    }
+
+    /* Space between each heading and its table */
+    .section-head {
+        margin: 8px 0 12px;
+        page-break-after: avoid;
+        break-after: avoid;
+    }
+
+    /* Keep each row whole: a row moves to the next page as a unit */
+    table.hpc-table tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    table.hpc-table td,
+    table.hpc-table th {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    /* Repeat the column headings at the top of every printed page */
+    table.hpc-table thead {
+        display: table-header-group;
+    }
+}
