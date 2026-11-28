@@ -47,23 +47,48 @@ body {
     color: #6c757d;
 }
 
+/* ---------- Section headings: screen ---------- */
+.section-block {
+    margin-bottom: 28px;
+}
+
+.section-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    background: linear-gradient(90deg, #e9f1fb 0%, #f8fbff 100%);
+    border-left: 5px solid #0d6efd;
+    border-radius: 6px;
+}
+
 .section-heading {
-    font-size: 1.05rem;
-    font-weight: bold;
-    margin: 18px 0 8px;
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0b3d78;
+    letter-spacing: 0.3px;
     text-align: left;
 }
 
+.section-sub {
+    font-size: 0.9rem;
+    color: #5c6b7a;
+}
+
+/* ---------- Tables: screen ---------- */
 .table-wrap {
     overflow-x: auto;
     background: #fff;
-    border-radius: 0px;
+    border-radius: 0;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
 table.hpc-table {
     width: 100%;
-    min-width: 1000px;
+    min-width: 800px;
     border-collapse: collapse;
     table-layout: fixed;
 }
@@ -96,6 +121,13 @@ table.hpc-table li {
     margin-bottom: 2px;
 }
 
+/* Column widths. Dilsukhnagar sets its widths inline; these classes are used by the HPC table. */
+.col-sno { width: 5%; }
+.col-name { width: 15%; }
+.col-zone { width: 12%; }
+.col-area { width: 14%; }
+.col-pts { width: 13.5%; }
+
 /* Checkbox column only appears in selection mode */
 .col-chk {
     width: 0;
@@ -108,30 +140,23 @@ table.hpc-table li {
     width: 40px;
 }
 
-/* Percentages add up to 100% for the screen and the printed page */
-.col-sno { width: 5%; }
-.col-name { width: 19%; }
-.col-zone { width: 12%; }
-.col-area { width: 14%; }
-.col-pts { width: 12.5%; }
-
-.print-only {
-    display: none;
-}
-
-/* Empty section message: hidden on screen, shown only when printing an empty section */
-.print-empty {
-    display: none;
-    font-style: italic;
-    padding: 6px 0;
-}
-
 tr.selected {
     background-color: #e8f0fe;
 }
 
 tr.request-row {
     cursor: pointer;
+}
+
+/* Hidden elements */
+.print-only {
+    display: none;
+}
+
+.print-empty {
+    display: none;
+    font-style: italic;
+    padding: 6px 0;
 }
 
 .error {
@@ -141,6 +166,7 @@ tr.request-row {
     display: none;
 }
 
+/* ---------- Loader ---------- */
 #loaderContainer {
     display: none;
     position: fixed;
@@ -209,7 +235,8 @@ footer {
     margin: 20px 0;
 }
 
-/* Print layout. Paper size (@page) is set in each page's HTML, not here. */
+/* ---------- Print layout ----------
+   Paper size (@page) is set in each page's HTML, not here. */
 @media print {
     .no-print {
         display: none !important;
@@ -218,6 +245,7 @@ footer {
     body {
         background: #fff;
         font-size: 8pt;
+        line-height: 1.2;
     }
 
     .page-wrap {
@@ -226,12 +254,7 @@ footer {
         padding: 0;
     }
 
-    .table-wrap {
-        box-shadow: none;
-        overflow: visible;
-        border-radius: 0;
-    }
-
+    /* Print header: logo and zone name */
     .print-only {
         display: block;
         text-align: center;
@@ -252,33 +275,42 @@ footer {
         color: #000;
     }
 
-    .section-heading {
-        font-size: 10pt;
-        margin: 6px 0 3px;
-        page-break-after: avoid;
-    }
-
+    /* Sections: keep the table together with its heading, but allow long tables to split */
     .section-block {
-        page-break-inside: avoid;
+        page-break-inside: auto;
+        margin-bottom: 12px;
     }
 
-    table.hpc-table {
-        min-width: 0;
-        width: 100%;
-        font-size: 7.5pt;
+    /* Sections the script moves to a fresh page */
+    .section-block.new-page {
+        page-break-before: always;
+        break-before: page;
     }
 
-    table.hpc-table th,
-    table.hpc-table td {
-        padding: 2px 3px;
-    }
-
-    table.hpc-table li {
-        margin-bottom: 0;
-    }
-
-    tr.selected {
+    /* Section headings */
+    .section-head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 4px 0 4px 8px;
+        margin: 8px 0 12px;
         background: none;
+        border-left: 4px solid #000;
+        border-radius: 0;
+        page-break-after: avoid;
+        break-after: avoid;
+    }
+
+    .section-heading {
+        font-size: 14pt;
+        font-weight: 700;
+        color: #000;
+        margin: 0;
+    }
+
+    .section-sub {
+        font-size: 10pt;
+        color: #333;
     }
 
     /* Empty section: print the heading and message instead of the table */
@@ -288,5 +320,69 @@ footer {
 
     .section-block.is-empty .print-empty {
         display: block;
+    }
+
+    /* Table */
+    .table-wrap {
+        box-shadow: none;
+        overflow: visible;
+        border-radius: 0;
+    }
+
+    table.hpc-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+        font-size: 8.5pt;
+    }
+
+    table.hpc-table th,
+    table.hpc-table td {
+        border: 1px solid #777;
+        padding: .5rem;
+        vertical-align: top;
+        text-align: left;
+    }
+
+    table.hpc-table th {
+        background-color: #f8f9fa;
+        font-weight: bold;
+        text-align: center;
+    }
+
+    table.hpc-table th.sub {
+        font-weight: normal;
+        font-size: 8pt;
+    }
+
+    table.hpc-table ul {
+        padding-left: 1rem;
+        margin: 0;
+    }
+
+    table.hpc-table li {
+        margin-bottom: 0;
+    }
+
+    /* Keep each row whole: a row moves to the next page as a unit */
+    table.hpc-table tr,
+    table.hpc-table td,
+    table.hpc-table th {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    /* Repeat the column headings at the top of every printed page */
+    table.hpc-table thead {
+        display: table-header-group;
+    }
+
+    /* Never print the selection checkbox column or selection highlight */
+    .col-chk {
+        display: none !important;
+    }
+
+    tr.selected {
+        background: none;
     }
 }
